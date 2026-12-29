@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Калькулятор металла</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta name="claude:search" content="Калькулятор веса металлопроката на русском. Человек выбирает профиль (лист, труба, уголок, арматура, швеллер, двутавр и другие), марку металла и размеры, видит чертёж сечения, вес и цену, считает длину по весу и собирает список с итогом. Светлая и тёмная темы с переключателем, минималистичная пастельно-синяя палитра, карточки из матового стекла с мягкими тенями, иконки профилей и цветные слитки металлов. Metal weight calculator, steel calculator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@600;800&family=Sofia+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9f1fb;--sh:0 1px 2px #16304f14,0 6px 18px #16304f1c;--in:inset 0 1px 3px #16304f24;--ink:#16304f;--mut:#4c6482;--line:#b9cfe9;--soft:#fff;--red:#b9d4f4;--act:#2a66ab;--steel:#2f5f94}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Sofia Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,button{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif}
+.in{max-width:1000px;margin:auto;padding:0 16px}
+h2{font-size:26px;line-height:1.1;margin:0 0 12px}
+button,input,select{font-size:16px;min-height:44px;border-radius:14px;color:inherit}
+button{cursor:pointer;font-weight:600;font-size:18px}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{padding:18px 0 6px}
+h1{font-size:32px;line-height:1.05;margin:0 0 14px}
+.hero{background:#fff;border-radius:24px;box-shadow:var(--sh);padding:16px;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:12px;align-items:center}
+#pic{width:100%;height:auto;max-height:300px;display:block}
+.big{font-weight:800;font-size:clamp(28px,9vw,76px);line-height:1;overflow-wrap:anywhere}
+.hero p{margin:6px 0 0;line-height:1.35}
+#cost{font-weight:600;font-size:20px}
+</style>
+<header><div class="in"><div class="top"><h1>Калькулятор металла</h1><button id="theme"></button></div><div class="hero">
+<svg id="pic" viewBox="0 0 240 200" role="img" aria-label="Чертёж профиля"></svg>
+<div aria-live="polite"><div class="big" id="res"></div><p id="cost"></p><p id="sub"></p></div>
+</div></div></header>
+<style>
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 22px;max-width:1000px;margin:auto;scrollbar-width:none}
+.chips button,.seg button,#pre button{flex:none;border:0;background:#fff;box-shadow:var(--sh);padding:6px 14px;white-space:nowrap}
+button[aria-pressed=true]{background:var(--red)!important}
+main.in{padding-bottom:28px}
+#mats svg{width:46px;height:28px}.cap{color:var(--mut);font-size:15px;margin:0 0 8px 4px}
+#shapes,#mats{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:4px;padding:8px;margin:0 0 22px}#shapes{margin-top:18px}
+#shapes button,#mats button{display:grid;justify-items:center;align-content:center;gap:6px;padding:8px 2px;min-height:76px;border:0;background:none;box-shadow:none;border-radius:16px;font:600 13.5px/1.15 "Sofia Sans",sans-serif;text-align:center}
+#shapes svg{width:32px;height:32px;color:var(--steel)}#shapes button[aria-pressed=true],#mats button[aria-pressed=true]{background:linear-gradient(160deg,#a9cdf8e6,#86b6f0d9)!important;box-shadow:var(--rim),0 4px 12px #16304f24}#shapes button[aria-pressed=true] svg{color:var(--ink)}
+#mats svg{width:46px;height:28px}
+.cap{color:var(--mut);font-size:15px}
+.seg{display:flex;gap:4px;padding:4px;margin-bottom:16px;border-radius:16px;box-shadow:var(--in);background:#dde9f8}.seg button{flex:1;border-radius:12px;background:none;box-shadow:none}.seg button[aria-pressed=true]{background:#fff!important;box-shadow:var(--sh)}
+.group{border-radius:22px;padding:2px 18px;margin-bottom:26px}
+.f{display:flex;align-items:center;gap:8px;min-height:56px}.f+.f{border-top:1px solid var(--line)}
+.f label{flex:1;font-size:17px;padding:14px 0}
+.f input,.f select{border:0;background:none;font-family:inherit;font-weight:600;font-size:19px;padding:6px 0;min-height:44px}
+.f input{width:96px;text-align:right;font-variant-numeric:tabular-nums}.f i{font-style:normal;color:var(--mut);width:26px;font-size:15px}
+.f select{color:var(--act)}
+.f button{border:0;width:44px;height:44px;flex:none;border-radius:50%;background:#ffffffa6;box-shadow:var(--rim),0 2px 6px #16304f1c;font-size:24px;line-height:1;padding:0}
+.f #qty{width:56px;text-align:center}
+#pre{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 10px;padding:4px 16px;scrollbar-width:none}#pre button{background:none;box-shadow:none;color:var(--act);padding:6px 14px}
+#add{width:100%;border:0;background:var(--act);color:#fff;font-size:21px;min-height:54px;box-shadow:0 8px 20px #2a66ab4d}
+#add:disabled{opacity:.45}
+</style>
+<main class="in">
+<nav class="group" id="shapes" aria-label="Форма металла"></nav>
+<div class="seg"><button id="mW">Найти вес</button><button id="mL">Найти длину</button></div>
+<div id="pre" aria-label="Частые размеры"></div>
+<div class="group" id="dims"></div>
+<div class="cap" id="mcap">Металл</div>
+<div class="group" id="mats" role="group" aria-labelledby="mcap"></div>
+<div class="group"><div class="f"><label for="price">Цена за кг</label><input id="price" inputmode="decimal" autocomplete="off"><select id="cur" aria-label="Валюта"><option>грн</option><option>$</option><option>€</option></select></div></div>
+<button id="add">Добавить в список</button>
+</main>
+<style>
+#list{padding:8px 0}#list .in>*{margin-inline:16px}#list .in::before{content:"";display:block;height:20px}#list>.in{padding:0 0 20px;background:#fff;border-radius:24px;box-shadow:var(--sh);width:calc(100% - 32px);max-width:968px}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+li small{display:block;color:var(--mut);font-size:14px}li b{text-align:right;font-variant-numeric:tabular-nums}
+li button{border:0;background:none;font-size:26px;padding:0}
+#tot{border-top:1px solid var(--line);padding:14px 0;font:800 24px/1.2 "Sofia Sans Condensed",sans-serif}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row button{border:0;background:var(--bg);padding:6px 16px}
+footer.in{color:var(--mut);font-size:14px;padding-block:12px 32px}summary{cursor:pointer;padding:12px 0}
+[hidden]{display:none!important}
+</style>
+<section id="list"><div class="in"><h2>Список</h2><ul id="ul"></ul><div id="tot"></div>
+<div class="row"><button id="copy">Скопировать</button><button id="clear">Очистить</button><button id="undo" hidden>Вернуть удалённое</button></div></div></section>
+<footer class="in"><details><summary>О точности расчёта</summary>Вес теоретический. Реальный прокат отличается на несколько процентов из-за допусков, а профильная труба и уголок ещё и из-за скруглений. Швеллер считается по ГОСТ 8240 (серия П), двутавр по ГОСТ 8239.</details></footer>
+<style>
+/* матовое стекло; каждая пара: светлая, тёмная */
+:root{color-scheme:light dark;--ink:light-dark(#16304f,#eaf2fd);--mut:light-dark(#3b5373,#b3c5dc);--act:light-dark(#1f5796,#a3cbfc);--steel:light-dark(#2f5f94,#8fbdf3);--line:light-dark(#16304f1c,#ffffff21);--bg:light-dark(#eef5fd,#0d1828);
+--b1:light-dark(#b9d7fa,#234f86);--b2:light-dark(#c9eaf6,#175064);--b3:light-dark(#d8d8fa,#403f80);--b4:light-dark(#c3ddfb,#1f4a80);
+--g1:light-dark(#ffffffd1,#ffffff2b);--g2:light-dark(#ffffff80,#ffffff12);--g3:light-dark(#ffffffad,#ffffff1f);--hero:light-dark(#ffffff70,#12233bb3);
+--e1:light-dark(#fff,#ffffff6b);--e2:light-dark(#ffffffcc,#ffffff29);--glow:light-dark(#ffffff8c,#ffffff0d);--sh1:light-dark(#1b3f701f,#00000066);--sheen:light-dark(#ffffffcc,#ffffff2e);
+--s1:light-dark(#b5d4fab8,#5b9cee80);--s2:light-dark(#8fbbf3a6,#3a78cc73);--tr:light-dark(#ffffff57,#ffffff0f);
+--rim:inset 1.5px 1.5px 1px var(--e1),inset -1px -1px 1px var(--e2);--gl:var(--rim),inset 0 0 18px var(--glow),0 12px 30px var(--sh1);--in:inset 0 1px 3px var(--sh1)}
+:root[data-theme=light],:root[data-t=light]{color-scheme:light}:root[data-theme=dark],:root[data-t=dark]{color-scheme:dark}:root[data-t=light]{color-scheme:light}
+html{background:var(--bg)}body{background:none}
+body::before{content:"";position:fixed;inset:-10vh 0;z-index:-1;background:radial-gradient(circle at 88% 6%,var(--b1) 0 9vmax,transparent 26vmax),radial-gradient(circle at 4% 34%,var(--b2) 0 7vmax,transparent 26vmax),radial-gradient(circle at 92% 58%,var(--b3) 0 8vmax,transparent 27vmax),radial-gradient(circle at 14% 92%,var(--b4) 0 9vmax,transparent 27vmax),var(--bg)}
+header,header>.in{display:contents}
+.top{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);max-width:968px;margin:14px auto 12px}h1{flex:1;margin:0;font-size:clamp(26px,7.6vw,40px)}
+#theme{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:var(--act)}#theme svg{width:22px;height:22px}
+.hero,.group,#list>.in{position:relative;background:linear-gradient(135deg,var(--g1) 0,var(--g2) 45%,var(--g2) 62%,var(--g3) 100%);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);box-shadow:var(--gl);border-radius:28px}
+.hero{width:calc(100% - 32px);max-width:968px;margin:0 auto 8px;z-index:5;background:linear-gradient(135deg,var(--g1),var(--g2) 55%,var(--g3)),var(--hero);-webkit-backdrop-filter:blur(26px) saturate(1.2);backdrop-filter:blur(26px) saturate(1.2)}
+.hero::before,.group::before,#list>.in::after{content:"";position:absolute;inset:3px 16px auto;height:16px;border-radius:24px;background:radial-gradient(ellipse 50% 100% at 50% 0,var(--sheen),transparent);pointer-events:none}
+#shapes button[aria-pressed=true],#mats button[aria-pressed=true],#pre button[aria-pressed=true]{background:linear-gradient(160deg,var(--s1),var(--s2))!important;box-shadow:var(--rim),0 6px 16px var(--sh1)}
+.seg{background:var(--tr);box-shadow:var(--rim),var(--in);border-radius:20px}.seg button{border-radius:16px}.seg button[aria-pressed=true]{background:linear-gradient(160deg,var(--g1),var(--g3))!important;box-shadow:var(--gl)}
+.f button,.row button,#theme{background:linear-gradient(160deg,var(--g1),var(--g2));box-shadow:var(--rim),0 4px 12px var(--sh1)}
+.f select option{background:light-dark(#fff,#16263d);color:var(--ink)}
+#add{border-radius:27px;background:linear-gradient(180deg,#2f6fbae0,#1d5494eb);box-shadow:inset 1.5px 1.5px 1px #ffffff80,inset -1px -1px 1px #ffffff40,0 14px 30px var(--sh1)}
+button{transition:transform .15s}button:active{transform:scale(.97)}
+@media(min-height:600px){.hero{position:sticky;top:8px}}
+@media(max-width:600px){.hero{padding:8px 14px}#pic{max-height:128px}}
+@media(prefers-reduced-transparency:reduce){.hero,.group,#list>.in{background:light-dark(#fff,#16263d);-webkit-backdrop-filter:none;backdrop-filter:none}}
+</style>
+<script>
+{
+const $=i=>document.getElementById(i),PI=Math.PI,KEY='metal-calc-1';
+const MATS=[['Сталь',7850],['Нержавейка',7900],['Алюминий',2700],['Медь',8940],['Латунь',8500],['Бронза',8800],['Чугун',7200],['Титан',4500]];
+const CH={'5':4.84,'6.5':5.9,'8':7.05,'10':8.59,'12':10.4,'14':12.3,'16':14.2,'18':16.3,'20':18.4,'22':21,'24':24,'27':27.7,'30':31.8,'40':48.3};
+const IB={'10':9.46,'12':11.5,'14':13.7,'16':15.9,'18':18.4,'20':21,'22':24,'24':27.3,'27':31.5,'30':36.5,'36':48.6,'40':57};
+const D='Диаметр, мм',T='Стенка, мм';
+// a(v): площадь сечения в мм²; ok(v): размеры возможны
+const S={
+sheet:{n:'Лист',f:[['a','Ширина, мм',1250],['t','Толщина, мм',3]],len:2500,p:[[1250,2500],[1500,3000]],a:v=>v.a*v.t},
+round:{n:'Труба круглая',f:[['d',D,57],['t',T,3.5]],p:[[32,2],[57,3.5],[76,3.5],[108,4]],a:v=>PI*v.t*(v.d-v.t),ok:v=>v.t*2<v.d},
+rect:{n:'Труба профильная',f:[['a','Сторона A, мм',40],['b','Сторона B, мм',20],['t',T,2]],p:[[20,20,2],[40,20,2],[40,40,2],[60,40,3],[80,80,4]],a:v=>2*v.t*(v.a+v.b-2*v.t),ok:v=>v.t*2<Math.min(v.a,v.b)},
+rebar:{n:'Арматура',f:[['d',D,12]],p:[[8],[10],[12],[14],[16],[20]],a:v=>PI*v.d*v.d/4},
+angle:{n:'Уголок',f:[['a','Полка A, мм',50],['b','Полка B, мм',50],['t','Толщина, мм',5]],p:[[25,25,3],[40,40,4],[50,50,5],[63,63,5],[75,75,6]],a:v=>v.t*(v.a+v.b-v.t),ok:v=>v.t<Math.min(v.a,v.b)},
+bar:{n:'Круг',f:[['d',D,20]],p:[[10],[16],[20],[30],[50]],a:v=>PI*v.d*v.d/4},
+square:{n:'Квадрат',f:[['a','Сторона, мм',12]],p:[[10],[12],[14],[20]],a:v=>v.a*v.a},
+strip:{n:'Полоса',f:[['a','Ширина, мм',40],['t','Толщина, мм',4]],p:[[20,4],[40,4],[50,5],[100,10]],a:v=>v.a*v.t},
+hex:{n:'Шестигранник',f:[['d','Под ключ, мм',24]],p:[[14],[17],[24],[32]],a:v=>v.d*v.d*Math.sqrt(3)/2},
+chan:{n:'Швеллер',tab:CH,def:'10'},
+beam:{n:'Двутавр',tab:IB,def:'20'}};
+const IC={sheet:'<path d="M9 9h20l-6 13H3z"/><path d="M3 24h20l6-13v3l-6 13H3z" opacity=".55"/>',
+round:'<path fill-rule="evenodd" d="M16 3a13 13 0 1 0 .01 0zM16 8a8 8 0 1 1-.01 0z"/>',
+rect:'<path fill-rule="evenodd" d="M2 7h28v18H2zM6 11v10h20V11z"/>',
+rebar:'<path d="M1 21 21 1l10 10L11 31z" opacity=".5"/><path d="m4 18 3-3 10 10-3 3zM11 11l3-3 10 10-3 3zM18 4l3-3 10 10-3 3z"/>',
+angle:'<path d="M5 3h6v18h18v6H5z"/>',bar:'<circle cx="16" cy="16" r="12"/>',square:'<path d="M5 5h22v22H5z"/>',
+strip:'<path d="M2 12h28v8H2z"/>',hex:'<path d="M9 4h14l7 12-7 12H9L2 16z"/>',
+chan:'<path d="M7 3h18v5H12v16h13v5H7z"/>',beam:'<path d="M5 3h22v5h-8v16h8v5H5v-5h8V8H5z"/>'};
+const icon=k=>`<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">${IC[k]}</svg>`;
+// цвета слитка: верх, перед, бок
+const MC=[['#c3ccd6','#8e9baa','#6c7a8a'],['#eef3f7','#c2ced9','#9aa9b7'],['#f7f9fb','#d9dfe6','#b3bdc8'],['#f0a98a','#cf7650','#a85735'],['#f7e08c','#dcb94a','#b29130'],['#dcb07a','#b07f44','#8a5f2e'],['#7d8690','#59616b','#414850'],['#cfc9d8','#a39bb0','#7f778d']];
+const ingot=([a,b,c])=>`<svg viewBox="0 0 46 28" stroke="#16304f" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path fill="${a}" d="M11 4h24l-5 8H6z"/><path fill="${b}" d="M6 12h24l4 13H2z"/><path fill="${c}" d="m35 4 9 12-10 9-4-13z"/></svg>`;
+const num=x=>{const s=String(x??'').replace(/\s/g,'').replace(',','.');return /^\d*\.?\d+$|^\d+\.$/.test(s)?+s:NaN};
+const fmt=(x,d=2)=>x.toLocaleString('ru-RU',{maximumFractionDigits:d});
+const kg=x=>fmt(x,x<10?3:x<1000?2:1)+' кг';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let st={shape:'rect',mode:'W',v:{},len:{},qty:'1',kg:'100',mat:0,price:'45',cur:'грн',items:[]},undo=null;
+const vals=()=>{const s=S[st.shape],o=st.v[st.shape]??={};if(s.tab)o.no??=s.def;else s.f.forEach(([k,,d])=>o[k]??=String(d));st.len[st.shape]??=String(s.len||6);return o};
+const field=(id,l,v)=>{const[n,u]=l.split(', '),inp=`<input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(v)}">`;
+ return `<div class="f"><label for="${id}">${n}</label>${id=='qty'?`<button data-s="-1" aria-label="Меньше">−</button>${inp}<button data-s="1" aria-label="Больше">+</button>`:inp+`<i>${u||''}</i>`}</div>`};
+function calc(){
+ const s=S[st.shape],o=vals(),rho=MATS[st.mat][1],v={};let perM;
+ if(s.tab)perM=s.tab[o.no]*rho/7850;
+ else{for(const [k] of s.f)v[k]=num(o[k]);
+  if(Object.values(v).some(x=>!(x>0)))return{err:'Заполни размеры'};
+  if(s.ok&&!s.ok(v))return{err:'Стенка слишком толстая',v};
+  perM=s.a(v)*rho/1e6}
+ const size=s.tab?'№'+o.no:s.f.map(([k])=>fmt(v[k])).join('×');
+ const r={v,perM,name:s.n+' '+size,price:num(st.price)||0};
+ if(st.mode=='W'){const sh=st.shape=='sheet',L=num(st.len[st.shape])/(sh?1000:1),q=num(st.qty);if(!(L>0&&q>0))return{...r,err:'Укажи длину и количество'};r.w=perM*L*q;r.L=L*q;r.note=(sh?'':fmt(L,3)+' м × ')+fmt(q)+' шт';if(sh)r.name=s.n+' '+[v.a,L*1000,v.t].map(x=>fmt(x)).join('×')}
+ else{const w=num(st.kg);if(!(w>0))return{...r,err:'Укажи вес'};r.w=w;r.L=w/perM;r.note=fmt(r.L)+' м'}
+ return r}
+function pic(v){
+ const o=vals(),k=st.shape,F='fill="var(--steel)" fill-rule="evenodd"',tx=(x,y,t,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" fill="var(--ink)" font-size="19" font-weight="600">${esc(t)}</text>`;
+ const g=n=>v?.[n]>0?v[n]:1,cx=110,cy=88;let h='';
+ const box=(a,b)=>{const m=Math.min(150/a,130/b);return[Math.max(a*m,5),Math.max(b*m,5),m]};
+ const lab=(w,hh,a,b)=>tx(cx,cy+hh/2+24,a)+(b?tx(cx+w/2+8,cy+6,b,'start'):'');
+ const R=(x,y,w,hh)=>`M${x} ${y}h${w}v${hh}h${-w}z`;
+ if(k=='sheet'){h=`<path fill="var(--steel)" d="M60 40H215L170 130H15Z"/><path fill="var(--act)" d="M15 130H170V142H15ZM170 130L215 40V52L170 142Z"/>`+tx(95,168,fmt(g('a'))+' мм')+tx(95,190,'толщина '+fmt(g('t')))}
+ else if(k=='round'){const r=66,i=Math.max(0,Math.min(r-3,r*(1-2*g('t')/g('d'))));h=`<path ${F} d="M${cx-r} ${cy}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0zM${cx-i} ${cy}a${i} ${i} 0 1 0 ${2*i} 0a${i} ${i} 0 1 0 ${-2*i} 0z"/>`+lab(2*r,2*r,'⌀ '+fmt(g('d')))+tx(cx,cy+6,'t '+fmt(g('t')))}
+ else if(k=='rebar'||k=='bar'){h=`<circle cx="${cx}" cy="${cy}" r="62" fill="var(--steel)"/>`+(k=='rebar'?`<circle cx="${cx}" cy="${cy}" r="67" fill="none" stroke="var(--steel)" stroke-width="10" stroke-dasharray="75 30"/>`:'')+lab(134,140,'⌀ '+fmt(g('d')))}
+ else if(k=='hex'){const r=74,p=[0,1,2,3,4,5].map(i=>(cx+r*Math.cos(i*PI/3))+','+(cy+r*Math.sin(i*PI/3))).join(' ');h=`<polygon points="${p}" fill="var(--steel)"/>`+lab(148,130,'ключ '+fmt(g('d')))}
+ else if(k=='chan'||k=='beam'){const w=k=='chan'?64:84,x=cx-w/2,y=20,H=136,t=13;h=`<path fill="var(--steel)" d="${R(x,y,w,t)}${R(x,y+H-t,w,t)}${R(k=='chan'?x:cx-5,y,k=='chan'?11:10,H)}"/>`+tx(cx,184,'№ '+o.no)}
+ else{const a=g('a'),b=k=='square'?a:k=='strip'?g('t'):g('b'),[w,H,m]=box(a,b),x=cx-w/2,y=cy-H/2,t=Math.max(3,Math.min(g('t')*m,Math.min(w,H)/2-1));
+  const d=k=='rect'?R(x,y,w,H)+R(x+t,y+t,w-2*t,H-2*t):k=='angle'?`M${x} ${y}h${t}v${H-t}h${w-t}v${t}h${-w}z`:R(x,y,w,H);
+  h=`<path ${F} d="${d}"/>`+lab(w,H,fmt(a),fmt(b))+(k=='rect'||k=='angle'?tx(cx,198,'t '+fmt(g('t'))):'')}
+ $('pic').innerHTML=h}
+function show(){
+ const s0=S[st.shape],o0=vals();$('pre').querySelectorAll('button').forEach((b,i)=>{const p=s0.p[i];b.setAttribute('aria-pressed',st.shape=='sheet'?num(o0.a)==p[0]&&num(st.len.sheet)==p[1]:p.every((q,n)=>num(o0[s0.f[n][0]])==q))});
+ const r=calc();pic(r.v);$('add').disabled=!!r.err;
+ if(r.err){$('res').textContent='—';$('cost').textContent=r.err;$('sub').textContent=''}
+ else{$('res').textContent=st.mode=='W'?kg(r.w):fmt(r.L)+' м';
+  $('cost').textContent=r.price?fmt(r.w*r.price)+' '+st.cur:'';
+  const sl=num(st.len.sheet);$('sub').textContent=st.shape!='sheet'?'1 метр: '+kg(r.perM):st.mode=='L'&&sl>0?'Это '+fmt(r.L*1000/sl,1)+' л. размером '+fmt(r.v.a)+'×'+fmt(sl):'1 м²: '+kg(r.perM*1000/r.v.a)}
+ save()}
+function form(){
+ const s=S[st.shape],o=vals();
+ $('shapes').innerHTML=Object.entries(S).map(([k,x])=>`<button data-k="${k}" aria-pressed="${k==st.shape}">${icon(k)}<span>${x.n.replace('Шести','Шести&shy;')}</span></button>`).join('');
+ $('mW').setAttribute('aria-pressed',st.mode=='W');$('mL').setAttribute('aria-pressed',st.mode=='L');
+ $('pre').hidden=!!s.tab;$('pre').innerHTML=(s.p||[]).map((p,i)=>`<button data-p="${i}">${p.map(x=>fmt(x)).join('×')}</button>`).join('');
+ $('dims').innerHTML=(s.tab?`<div class="f"><label for="d-no">Номер профиля</label><select id="d-no">${Object.keys(s.tab).map(n=>`<option${n==o.no?' selected':''}>${n}</option>`).join('')}</select></div>`:s.f.map(([k,l])=>field('d-'+k,l,o[k])).join(''))+(st.mode=='W'?field('len',st.shape=='sheet'?'Длина, мм':'Длина, м',st.len[st.shape])+field('qty','Штук',st.qty):field('kg','Вес, кг',st.kg));
+ $('mats').innerHTML=MATS.map(([n,d],i)=>`<button data-m="${i}" aria-pressed="${i==st.mat}">${ingot(MC[i])}<span>${n}</span></button>`).join('');$('mcap').textContent='Металл, '+MATS[st.mat][1]+' кг/м³';$('price').value=st.price;$('cur').value=st.cur;show()}
+function list(){
+ $('ul').innerHTML=st.items.map((i,n)=>`<li><div>${esc(i.name)}<small>${esc(i.mat)}, ${esc(i.note)}</small></div><b>${kg(+i.w)}<small>${+i.c?fmt(+i.c)+' '+esc(i.cur):''}</small></b><button data-n="${n}" aria-label="Удалить">×</button></li>`).join('');
+ const e=!st.items.length;$('tot').textContent=e?'Пока пусто. Посчитай позицию и добавь её сюда.':total();
+ $('copy').hidden=$('clear').hidden=e;$('undo').hidden=!undo;save()}
+function total(){const c={};let w=0;for(const i of st.items){w+=+i.w;if(+i.c)c[i.cur]=(c[i.cur]||0)+ +i.c}return['Итого '+kg(w),...Object.entries(c).map(([k,x])=>fmt(x)+' '+k)].join(', ')}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}}
+const mq=matchMedia('(prefers-color-scheme:dark)'),root=document.documentElement;
+const tg=window.Telegram?.WebApp?.initData?window.Telegram.WebApp:null;
+const dark=()=>(st.theme||tg?.colorScheme||root.dataset.theme||(mq.matches?'dark':'light'))=='dark';
+function theme(){const d=dark();if(st.theme||tg)root.dataset.t=d?'dark':'light';if(tg?.isVersionAtLeast('6.1')){const c=d?'#0d1828':'#eef5fd';tg.setHeaderColor(c);tg.setBackgroundColor(c)}$('theme').setAttribute('aria-label',d?'Включить светлую тему':'Включить тёмную тему');
+ $('theme').innerHTML=d?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1z"/></svg>'}
+$('theme').onclick=()=>{st.theme=dark()?'light':'dark';theme();save()};
+mq.addEventListener('change',theme);const mo=new MutationObserver(theme);mo.observe(root,{attributes:true,attributeFilter:['data-theme']});
+$('mats').onclick=e=>{const b=e.target.closest('button');if(b){st.mat=+b.dataset.m;form()}};
+$('shapes').onclick=e=>{const b=e.target.closest('button');if(b){st.shape=b.dataset.k;form()}};
+$('mW').onclick=()=>{st.mode='W';form()};$('mL').onclick=()=>{st.mode='L';form()};
+$('pre').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=S[st.shape],x=$('pre').scrollLeft,p=s.p[b.dataset.p];if(st.shape=='sheet'){st.v.sheet.a=String(p[0]);st.len.sheet=String(p[1])}else p.forEach((q,i)=>st.v[st.shape][s.f[i][0]]=String(q));form();$('pre').scrollLeft=x};
+document.querySelector('main').addEventListener('input',e=>{const{id,value}=e.target;if(id.startsWith('d-'))vals()[id.slice(2)]=value;else if(id=='len')st.len[st.shape]=value;else st[id]=value;show()});
+$('dims').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){st.qty=String(Math.max(1,Math.round(num(st.qty)||0)+ +b.dataset.s));$('qty').value=st.qty;show()}});
+$('add').onclick=()=>{const r=calc();if(r.err)return;st.items.push({name:r.name,mat:MATS[st.mat][0],note:r.note,w:r.w,c:r.w*r.price,cur:st.cur});undo=null;list();$('add').textContent='Добавлено';setTimeout(()=>$('add').textContent='Добавить в список',1200)};
+$('ul').onclick=e=>{const b=e.target.closest('button');if(b){undo=[...st.items];st.items.splice(+b.dataset.n,1);list()}};
+$('clear').onclick=()=>{undo=[...st.items];st.items=[];list()};
+$('undo').onclick=()=>{st.items=undo;undo=null;list()};
+$('copy').onclick=async()=>{const t=st.items.map(i=>`${i.name}, ${i.mat}, ${i.note}: ${kg(+i.w)}${+i.c?', '+fmt(+i.c)+' '+i.cur:''}`).join('\n')+'\n'+total();let ok=1;try{await navigator.clipboard.writeText(t)}catch{ok=0}$('copy').textContent=ok?'Скопировано':'Не удалось';setTimeout(()=>$('copy').textContent='Скопировать',1500)};
+function start(d){let x=d?.shape?d:null;if(!x)try{x=JSON.parse(localStorage.getItem(KEY))}catch{}
+ if(x&&S[x.shape])st={...st,...x};if(!MATS[st.mat])st.mat=0;if(num(st.len.sheet)<50)st.len.sheet=String(num(st.len.sheet)*1000);form();list();theme()}
+if(tg){tg.ready();tg.expand();tg.onEvent('themeChanged',theme);
+ if(tg.isVersionAtLeast('7.7'))tg.disableVerticalSwipes();
+ if(tg.isVersionAtLeast('6.1'))$('add').addEventListener('click',()=>tg.HapticFeedback.notificationOccurred('success'))}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>st);
+start(hot?.data);hot?.ready?.(d=>{if(d?.shape)start(d)});
+}
+</script></body></html>
